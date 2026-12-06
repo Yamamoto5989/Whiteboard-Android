@@ -1,0 +1,7 @@
+jp.yamamoto5989.whiteboard.app-pngs-0 /home/yamamoto5989/project/source_code/Whiteboard/app/build/generated/res/pngs/release
+jp.yamamoto5989.whiteboard.app-resValues-1 /home/yamamoto5989/project/source_code/Whiteboard/app/build/generated/res/resValues/release
+jp.yamamoto5989.whiteboard.app-packageReleaseResources-2 /home/yamamoto5989/project/source_code/Whiteboard/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
+jp.yamamoto5989.whiteboard.app-packageReleaseResources-3 /home/yamamoto5989/project/source_code/Whiteboard/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
+jp.yamamoto5989.whiteboard.app-release-4 /home/yamamoto5989/project/source_code/Whiteboard/app/build/intermediates/merged_res/release/mergeReleaseResources
+jp.yamamoto5989.whiteboard.app-main-5 /home/yamamoto5989/project/source_code/Whiteboard/app/src/main/res
+jp.yamamoto5989.whiteboard.app-release-6 /home/yamamoto5989/project/source_code/Whiteboard/app/src/release/res

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- テーマアイコン(Android 13+)用。通常アイコンと同じ余白でマスク内に収める -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_mono"
+    android:insetLeft="16.667%"
+    android:insetTop="16.667%"
+    android:insetRight="16.667%"
+    android:insetBottom="16.667%" />

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- アイコンの赤と同じ色 -->
+    <color name="theme_red">#FF3131</color>
+    <color name="theme_red_dark">#D32424</color>
+    <color name="snack_bg">#E6323232</color>
+    <color name="snack_action">#FF8A80</color>
+    <color name="thumb_border">#DDDDDD</color>
+</resources>

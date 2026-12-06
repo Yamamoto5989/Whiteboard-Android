@@ -1,0 +1,19 @@
+<lint-module
+    format="1"
+    dir="/home/yamamoto5989/project/source_code/Whiteboard/app"
+    name=":app"
+    type="APP"
+    maven="Whiteboard:app:unspecified"
+    agpVersion="8.5.2"
+    buildFolder="build"
+    bootClassPath="/home/yamamoto5989/Android/Sdk/platforms/android-34/android.jar:/home/yamamoto5989/Android/Sdk/build-tools/34.0.0/core-lambda-stubs.jar"
+    javaSourceLevel="1.8"
+    compileTarget="android-34"
+    neverShrinking="true">
+  <lintOptions
+      abortOnError="true"
+      absolutePaths="true"
+      checkReleaseBuilds="true"
+      explainIssues="true"/>
+  <variant name="release"/>
+</lint-module>

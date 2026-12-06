@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- メイン画面（ツールバーはWeb側にあるのでActionBarなし） -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/theme_red</item>
+        <item name="android:colorPrimaryDark">@color/theme_red_dark</item>
+        <item name="android:colorAccent">@color/theme_red</item>
+        <item name="android:statusBarColor">@color/theme_red_dark</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+
+    <!-- ダウンロード管理画面（赤いActionBarあり） -->
+    <style name="AppTheme.Downloads" parent="android:Theme.Material.Light.DarkActionBar">
+        <item name="android:colorPrimary">@color/theme_red</item>
+        <item name="android:colorPrimaryDark">@color/theme_red_dark</item>
+        <item name="android:colorAccent">@color/theme_red</item>
+        <item name="android:statusBarColor">@color/theme_red_dark</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

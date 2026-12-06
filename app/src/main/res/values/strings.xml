@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ホワイトボード</string>
+    <string name="downloads_title">ダウンロード管理</string>
+    <string name="open_downloads">ダウンロード管理を開く</string>
+    <string name="saved_message">画像を保存しました</string>
+    <string name="open_manager">管理画面</string>
+    <string name="save_failed">保存に失敗しました</string>
+    <string name="unsupported_download">この形式のダウンロードには対応していません</string>
+    <string name="permission_denied">保存・表示にはストレージの権限が必要です</string>
+    <string name="exit_title">アプリを終了しますか？</string>
+    <string name="exit_message">描いた内容は消えます。</string>
+    <string name="exit">終了</string>
+    <string name="cancel">キャンセル</string>
+    <string name="empty_downloads">保存した画像はまだありません</string>
+    <string name="share">共有</string>
+    <string name="delete">削除</string>
+    <string name="delete_all">すべて削除</string>
+    <string name="delete_confirm_title">画像を削除しますか？</string>
+    <string name="delete_all_confirm_title">すべての画像を削除しますか？</string>
+    <string name="delete_all_confirm_message">この操作は元に戻せません。</string>
+    <string name="delete_failed">削除できませんでした</string>
+    <string name="no_viewer">画像を開けるアプリがありません</string>
+    <string name="share_title">共有</string>
+</resources>

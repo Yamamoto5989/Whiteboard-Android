@@ -1,0 +1,62 @@
+{
+    "logs": [
+        {
+            "outputFile": "jp.yamamoto5989.whiteboard.app-debug-4:/values_values.arsc.flat",
+            "map": [
+                {
+                    "source": "/home/yamamoto5989/project/source_code/Whiteboard/app/src/main/res/values/styles.xml",
+                    "from": {
+                        "startLines": "3,12",
+                        "startColumns": "4,4",
+                        "startOffsets": "102,586",
+                        "endLines": "9,18",
+                        "endColumns": "12,12",
+                        "endOffsets": "541,1037"
+                    },
+                    "to": {
+                        "startLines": "29,36",
+                        "startColumns": "4,4",
+                        "startOffsets": "1433,1877",
+                        "endLines": "35,42",
+                        "endColumns": "12,12",
+                        "endOffsets": "1872,2328"
+                    }
+                },
+                {
+                    "source": "/home/yamamoto5989/project/source_code/Whiteboard/app/src/main/res/values/colors.xml",
+                    "from": {
+                        "startLines": "6,5,3,4,7",
+                        "startColumns": "4,4,4,4,4",
+                        "startOffsets": "217,172,79,123,264",
+                        "endColumns": "46,44,43,48,46",
+                        "endOffsets": "259,212,118,167,306"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5,6",
+                        "startColumns": "4,4,4,4,4",
+                        "startOffsets": "55,102,147,191,240",
+                        "endColumns": "46,44,43,48,46",
+                        "endOffsets": "97,142,186,235,282"
+                    }
+                },
+                {
+                    "source": "/home/yamamoto5989/project/source_code/Whiteboard/app/src/main/res/values/strings.xml",
+                    "from": {
+                        "startLines": "2,13,16,17,20,19,18,21,3,14,12,11,10,22,4,6,9,7,5,15,23,8",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,634,771,809,982,914,854,1051,100,675,598,545,494,1104,153,260,427,306,208,734,1158,356",
+                        "endColumns": "44,40,37,44,68,67,59,52,52,58,35,52,50,53,54,45,66,49,51,36,42,70",
+                        "endOffsets": "95,670,804,849,1046,977,909,1099,148,729,629,593,540,1153,203,301,489,351,255,766,1196,422"
+                    },
+                    "to": {
+                        "startLines": "7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "287,332,373,411,456,525,593,653,706,759,818,854,907,958,1012,1067,1113,1180,1230,1282,1319,1362",
+                        "endColumns": "44,40,37,44,68,67,59,52,52,58,35,52,50,53,54,45,66,49,51,36,42,70",
+                        "endOffsets": "327,368,406,451,520,588,648,701,754,813,849,902,953,1007,1062,1108,1175,1225,1277,1314,1357,1428"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,78 @@
+[
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/layout_activity_downloads.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/layout/activity_downloads.xml"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/menu_downloads.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/menu/downloads.xml"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/drawable_bg_thumb.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/drawable/bg_thumb.xml"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/layout_activity_main.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/layout/activity_main.xml"
+    },
+    {
+        "merged": "jp.yamamoto5989.whiteboard.app-release-4:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "jp.yamamoto5989.whiteboard.app-main-5:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/drawable-nodpi_ic_launcher_fg.png.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/drawable-nodpi/ic_launcher_fg.png"
+    },
+    {
+        "merged": "jp.yamamoto5989.whiteboard.app-release-4:/drawable_ic_launcher_monochrome.xml.flat",
+        "source": "jp.yamamoto5989.whiteboard.app-main-5:/drawable/ic_launcher_monochrome.xml"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/layout_item_download.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/layout/item_download.xml"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/drawable_bg_snack.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/drawable/bg_snack.xml"
+    },
+    {
+        "merged": "jp.yamamoto5989.whiteboard.app-release-4:/drawable-nodpi_ic_launcher_mono.png.flat",
+        "source": "jp.yamamoto5989.whiteboard.app-main-5:/drawable-nodpi/ic_launcher_mono.png"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/drawable_bg_fab.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/drawable/bg_fab.xml"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-release-4:/drawable_ic_folder.xml.flat",
+        "source": "/home/yamamoto5989/.gradle/daemon/8.7/jp.yamamoto5989.whiteboard.app-main-5:/drawable/ic_folder.xml"
+    }
+]

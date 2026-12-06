@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- アダプティブアイコン用：画像全体が表示領域(72dp)にぴったり収まるよう、108dpの外周を余白にする -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_fg"
+    android:insetLeft="16.667%"
+    android:insetTop="16.667%"
+    android:insetRight="16.667%"
+    android:insetBottom="16.667%" />
