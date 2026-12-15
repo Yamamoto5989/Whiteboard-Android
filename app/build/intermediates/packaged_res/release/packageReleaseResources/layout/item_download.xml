@@ -54,6 +54,14 @@
                 android:text="@string/share" />
 
             <Button
+                android:id="@+id/rename"
+                style="@android:style/Widget.Material.Button.Borderless.Colored"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:minWidth="0dp"
+                android:text="@string/rename" />
+
+            <Button
                 android:id="@+id/delete"
                 style="@android:style/Widget.Material.Button.Borderless.Colored"
                 android:layout_width="wrap_content"

@@ -65,6 +65,65 @@ canvas {
   touch-action: none;
 }
 
+/* ファイルを画面に合わせて表示している間は、余白が分かるように背景をグレーにする */
+#canvasContainer.fit {
+  background: #c8c8c8;
+}
+#canvasContainer.fit canvas {
+  box-shadow: 0 0 0 1px #888;
+}
+
+/* 通知（読み込み結果・エラー） */
+#toast {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 10px 16px;
+  background: rgba(40, 40, 40, 0.92);
+  color: #fff;
+  font-size: 15px;
+  border-radius: 8px;
+  z-index: 50;
+  display: none;
+  pointer-events: none;
+}
+
+/* 確認ダイアログ */
+#dialogBack {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+#dialogBox {
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px;
+  width: min(86%, 380px);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+}
+#dialogMsg {
+  margin: 0 0 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #222;
+}
+#dialogBox .btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+#dialogBox button {
+  padding: 10px 16px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
 /* 消しゴムプレビュー用の円 */
 #eraserPreview {
   position: absolute;
@@ -89,12 +148,26 @@ canvas {
   <button id="penColorToggle">黒</button>
   <button id="undo">↶</button>
   <button id="clear">すべて消す</button>
-  <button id="download">ダウンロード</button>
+  <button id="download">PNG保存</button>
+  <button id="newBoard">新規</button>
+  <button id="saveWbd">wbd保存</button>
+  <button id="loadWbd">wbd読込</button>
+  <input type="file" id="wbdFile" accept=".wbd" hidden>
 </div>
 <div id="canvasContainer">
   <!-- 初期は800×600のキャンバス。ウィンドウが広がった場合は拡大していく -->
   <canvas id="drawingCanvas" width="800" height="600"></canvas>
   <div id="eraserPreview"></div>
+</div>
+<div id="toast"></div>
+<div id="dialogBack">
+  <div id="dialogBox">
+    <p id="dialogMsg"></p>
+    <div class="btns">
+      <button id="dialogCancel">キャンセル</button>
+      <button id="dialogOk">OK</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -114,6 +187,10 @@ context.fillRect(0, 0, canvas.width, canvas.height);
     （端末を反時計回りに90°回すと screen.orientation.angle が 90 になる）
   - ウィンドウが広がった場合は、キャンバスを拡大（既存内容は保持）。
   - 縮小された場合は、キャンバスはそのままにして表示領域だけ切り取る（基準向きでは左上基準）。
+
+  fitモード（wbdファイルを読み込んだとき、ファイルと端末のホワイトボードのピクセル数が違う場合）：
+  - キャンバスをファイルの大きさのまま保ち、縦横比を維持したまま、ツールバーの下の領域いっぱいに拡大縮小して表示する。
+  - 描画はその表示のまま続けられる（座標は拡大率で補正する）。
 */
 function currentAngle() {
   let a;
@@ -127,9 +204,13 @@ function currentAngle() {
   return (((Math.round(a / 90) * 90) % 360) + 360) % 360;
 }
 const baseAngle = currentAngle(); // 起動時の向き（この向きのときキャンバスは無回転）
+const toolbar = document.querySelector('.toolbar');
 let canvasRotation = 0;           // キャンバスに適用しているCSS回転角(度, 時計回りが正)
 let frameW = 0;                   // 現在の画面が、キャンバス座標系で占める幅
 let frameH = 0;                   // 同、高さ
+let fitMode = false;              // true: ファイルの大きさのまま画面に合わせて拡大縮小表示
+let viewScale = 1;                // 表示倍率（fitモードのときだけ1以外）
+let dirty = false;                // 前回の保存・読み込み・新規のあとに、描画や消去をしたか
 
 function resizeCanvas() {
   const winW = window.innerWidth;
@@ -142,40 +223,55 @@ function resizeCanvas() {
   frameW = odd ? winH : winW;
   frameH = odd ? winW : winH;
 
-  let newCanvasWidth = canvas.width;
-  let newCanvasHeight = canvas.height;
-  if (frameW > canvas.width) {
-    newCanvasWidth = frameW;
-  }
-  if (frameH > canvas.height) {
-    newCanvasHeight = frameH;
-  }
-  if (newCanvasWidth !== canvas.width || newCanvasHeight !== canvas.height) {
-    const tempCanvas = document.createElement('canvas');
-    tempCanvas.width = canvas.width;
-    tempCanvas.height = canvas.height;
-    const tempCtx = tempCanvas.getContext('2d');
-    tempCtx.drawImage(canvas, 0, 0);
-
-    canvas.width = newCanvasWidth;
-    canvas.height = newCanvasHeight;
-    context.fillStyle = 'white';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(tempCanvas, 0, 0);
-  }
-
-  // 画面は、キャンバス座標系の (0,0)-(frameW,frameH) の領域を映す。
-  // その領域の中心が画面中心に来るようにキャンバスの中心位置を決め、中心まわりに回転する。
   const rad = canvasRotation * Math.PI / 180;
   const cos = Math.round(Math.cos(rad));
   const sin = Math.round(Math.sin(rad));
-  const ox = canvas.width / 2 - frameW / 2;
-  const oy = canvas.height / 2 - frameH / 2;
-  const centerX = winW / 2 + (ox * cos - oy * sin);
-  const centerY = winH / 2 + (ox * sin + oy * cos);
+  let centerX, centerY;
+
+  if (fitMode) {
+    // ツールバーの下の領域に、縦横比を保ったまま収まる最大の倍率で表示する
+    const tbH = Math.min(toolbar.offsetHeight, winH - 1);
+    const availH = Math.max(1, winH - tbH);
+    const fw = odd ? availH : winW;
+    const fh = odd ? winW : availH;
+    viewScale = Math.min(fw / canvas.width, fh / canvas.height);
+    centerX = winW / 2;
+    centerY = tbH + availH / 2;
+  } else {
+    viewScale = 1;
+    let newCanvasWidth = canvas.width;
+    let newCanvasHeight = canvas.height;
+    if (frameW > canvas.width) {
+      newCanvasWidth = frameW;
+    }
+    if (frameH > canvas.height) {
+      newCanvasHeight = frameH;
+    }
+    if (newCanvasWidth !== canvas.width || newCanvasHeight !== canvas.height) {
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = canvas.width;
+      tempCanvas.height = canvas.height;
+      const tempCtx = tempCanvas.getContext('2d');
+      tempCtx.drawImage(canvas, 0, 0);
+
+      canvas.width = newCanvasWidth;
+      canvas.height = newCanvasHeight;
+      context.fillStyle = 'white';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(tempCanvas, 0, 0);
+    }
+    // 画面は、キャンバス座標系の (0,0)-(frameW,frameH) の領域を映す。
+    // その領域の中心が画面中心に来るようにキャンバスの中心位置を決め、中心まわりに回転する。
+    const ox = canvas.width / 2 - frameW / 2;
+    const oy = canvas.height / 2 - frameH / 2;
+    centerX = winW / 2 + (ox * cos - oy * sin);
+    centerY = winH / 2 + (ox * sin + oy * cos);
+  }
+
   canvas.style.left = (centerX - canvas.width / 2) + 'px';
   canvas.style.top = (centerY - canvas.height / 2) + 'px';
-  canvas.style.transform = 'rotate(' + canvasRotation + 'deg)';
+  canvas.style.transform = 'rotate(' + canvasRotation + 'deg) scale(' + viewScale + ')';
+  container.classList.toggle('fit', fitMode);
 }
 window.addEventListener('resize', resizeCanvas);
 // 向きの変化通知はリサイズより先に来ることがあるため、少し待ってから再計算する
@@ -204,6 +300,7 @@ function pushUndoState() {
 
 function undo() {
   if (undoStack.length === 0) return;
+  dirty = true;
   const previousState = undoStack.pop();
   context.putImageData(previousState, 0, 0);
 }
@@ -217,9 +314,10 @@ function getCoordinates(event) {
   const rad = canvasRotation * Math.PI / 180;
   const cos = Math.round(Math.cos(rad));
   const sin = Math.round(Math.sin(rad));
+  // 表示倍率(viewScale)で拡大縮小されているので、キャンバスのピクセル座標に戻す
   return {
-    x: dx * cos + dy * sin + canvas.width / 2,
-    y: -dx * sin + dy * cos + canvas.height / 2
+    x: (dx * cos + dy * sin) / viewScale + canvas.width / 2,
+    y: (-dx * sin + dy * cos) / viewScale + canvas.height / 2
   };
 }
 
@@ -233,8 +331,9 @@ function updateEraserPreview(event) {
   const coords = getContainerCoordinates(event);
   eraserPreview.style.left = coords.x + 'px';
   eraserPreview.style.top = coords.y + 'px';
-  eraserPreview.style.width = lineWidth + 'px';
-  eraserPreview.style.height = lineWidth + 'px';
+  // 画面上の大きさ＝キャンバス上の太さ × 表示倍率
+  eraserPreview.style.width = (lineWidth * viewScale) + 'px';
+  eraserPreview.style.height = (lineWidth * viewScale) + 'px';
   eraserPreview.style.display = 'block';
 }
 
@@ -369,6 +468,7 @@ function startDrawing(event) {
 
   event.preventDefault();
   pushUndoState();
+  dirty = true;
   drawing = true;
   activePointerId = event.pointerId;
   try { canvas.setPointerCapture(event.pointerId); } catch (e) {}
@@ -476,14 +576,12 @@ fingerToggle.addEventListener('change', (event) => {
 
 // ペン色のトグルボタンによる切り替え
 const penColorToggle = document.getElementById('penColorToggle');
+function setPenColor(color) {
+  currentPenColor = (color === "#ff0000") ? "#ff0000" : "#000000";
+  penColorToggle.textContent = (currentPenColor === "#ff0000") ? "赤" : "黒";
+}
 penColorToggle.addEventListener('click', () => {
-  if (currentPenColor === "#000000") {
-    currentPenColor = "#ff0000";
-    penColorToggle.textContent = "赤";
-  } else {
-    currentPenColor = "#000000";
-    penColorToggle.textContent = "黒";
-  }
+  setPenColor(currentPenColor === "#000000" ? "#ff0000" : "#000000");
 });
 
 document.getElementById('undo').addEventListener('click', () => {
@@ -491,22 +589,294 @@ document.getElementById('undo').addEventListener('click', () => {
 });
 document.getElementById('clear').addEventListener('click', () => {
   pushUndoState();
+  dirty = true;
   context.fillStyle = 'white';
   context.fillRect(0, 0, canvas.width, canvas.height);
 });
+/*
+  保存・ダウンロードする範囲：
+  - 通常は、画面に映っている範囲（キャンバス座標の左上基準・回転しても基準の向きのまま）。
+  - fitモード（ファイルを画面に合わせて表示中）は、ファイルの全体。
+*/
+function exportRegion() {
+  if (fitMode) return { w: canvas.width, h: canvas.height };
+  return { w: Math.min(frameW, canvas.width), h: Math.min(frameH, canvas.height) };
+}
+function regionCanvas() {
+  const r = exportRegion();
+  const c = document.createElement('canvas');
+  c.width = r.w;
+  c.height = r.h;
+  c.getContext('2d').drawImage(canvas, 0, 0, r.w, r.h, 0, 0, r.w, r.h);
+  return c;
+}
+
 document.getElementById('download').addEventListener('click', () => {
-  // 回転していても、基準の向きのまま画面に映っている範囲を保存する
-  const viewWidth = frameW;
-  const viewHeight = frameH;
-  const tempCanvas = document.createElement('canvas');
-  tempCanvas.width = viewWidth;
-  tempCanvas.height = viewHeight;
-  const tempCtx = tempCanvas.getContext('2d');
-  tempCtx.drawImage(canvas, 0, 0, viewWidth, viewHeight, 0, 0, viewWidth, viewHeight);
   const link = document.createElement('a');
   link.download = 'drawing.png';
-  link.href = tempCanvas.toDataURL();
+  link.href = regionCanvas().toDataURL();
   link.click();
+});
+
+/* ===== 通知・確認ダイアログ（WebViewでは alert/confirm が使えないので自前） ===== */
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function showToast(message) {
+  toastEl.textContent = message;
+  toastEl.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3500);
+}
+
+const dialogBack = document.getElementById('dialogBack');
+const dialogMsg = document.getElementById('dialogMsg');
+const dialogOk = document.getElementById('dialogOk');
+const dialogCancel = document.getElementById('dialogCancel');
+function askConfirm(message, okLabel) {
+  return new Promise((resolve) => {
+    dialogMsg.textContent = message;
+    dialogOk.textContent = okLabel || 'OK';
+    dialogBack.style.display = 'flex';
+    const done = (value) => {
+      dialogBack.style.display = 'none';
+      dialogOk.onclick = null;
+      dialogCancel.onclick = null;
+      resolve(value);
+    };
+    dialogOk.onclick = () => done(true);
+    dialogCancel.onclick = () => done(false);
+  });
+}
+
+/*
+  ===== wbd：ホワイトボードの保存ファイル =====
+  今のホワイトボード（画面に映っている範囲、fitモード中はファイル全体）と、ペンの設定を保存する。
+  あとから読み込めば、続きから作業を再開できる。
+
+  ファイルの構造（数値はすべてビッグエンディアン）:
+    4バイト  'W' 'B' 'D' と、形式のバージョン(現在 1)
+    4バイト  ヘッダJSONのバイト数
+    可変     ヘッダJSON(UTF-8)  { format, version, app, width, height, savedAt, tool:{penColor,lineWidth,usePressure} }
+    4バイト  PNGのバイト数
+    可変     ホワイトボードの画像(PNG)
+*/
+const WBD_VERSION = 1;
+const WBD_MAX_SIDE = 16384;
+const WBD_MAX_PIXELS = 120 * 1000 * 1000;
+
+function utf8Encode(str) {
+  const bin = unescape(encodeURIComponent(str));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function utf8Decode(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return decodeURIComponent(escape(bin));
+}
+function bytesToBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+function base64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function buildWbd(width, height, png) {
+  const header = {
+    format: 'wbd',
+    version: WBD_VERSION,
+    app: 'Whiteboard',
+    width: width,
+    height: height,
+    savedAt: new Date().toISOString(),
+    tool: { penColor: currentPenColor, lineWidth: lineWidth, usePressure: usePressure }
+  };
+  const hb = utf8Encode(JSON.stringify(header));
+  const out = new Uint8Array(4 + 4 + hb.length + 4 + png.length);
+  const dv = new DataView(out.buffer);
+  out.set([0x57, 0x42, 0x44, WBD_VERSION], 0);
+  dv.setUint32(4, hb.length);
+  out.set(hb, 8);
+  dv.setUint32(8 + hb.length, png.length);
+  out.set(png, 8 + hb.length + 4);
+  return out;
+}
+
+function parseWbd(input) {
+  const bytes = (input instanceof Uint8Array) ? input : new Uint8Array(input);
+  if (bytes.length < 12 || bytes[0] !== 0x57 || bytes[1] !== 0x42 || bytes[2] !== 0x44) {
+    throw new Error('wbdファイルではありません');
+  }
+  if (bytes[3] > WBD_VERSION) throw new Error('新しい形式のwbdです。アプリを更新してください');
+  if (bytes[3] < 1) throw new Error('wbdファイルが壊れています');
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const hLen = dv.getUint32(4);
+  if (hLen > (1 << 20) || 8 + hLen + 4 > bytes.length) throw new Error('wbdファイルが壊れています');
+  let header;
+  try {
+    header = JSON.parse(utf8Decode(bytes.subarray(8, 8 + hLen)));
+  } catch (e) {
+    throw new Error('wbdファイルが壊れています');
+  }
+  if (!header || header.format !== 'wbd') throw new Error('wbdファイルが壊れています');
+  const pLen = dv.getUint32(8 + hLen);
+  const pStart = 8 + hLen + 4;
+  if (pLen < 33 || pStart + pLen > bytes.length) throw new Error('wbdファイルが壊れています');
+  const png = bytes.subarray(pStart, pStart + pLen);
+  if (png[0] !== 0x89 || png[1] !== 0x50 || png[2] !== 0x4E || png[3] !== 0x47) {
+    throw new Error('wbdファイルが壊れています');
+  }
+  // 画像の大きさ（PNGのIHDR）を検査してから読み込む（極端に大きいものは拒否）
+  const pv = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  const w = pv.getUint32(16);
+  const h = pv.getUint32(20);
+  if (w < 1 || h < 1 || w > WBD_MAX_SIDE || h > WBD_MAX_SIDE || w * h > WBD_MAX_PIXELS) {
+    throw new Error('このwbdは大きすぎて開けません');
+  }
+  return { header: header, png: png, width: w, height: h };
+}
+
+function decodePng(png) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('画像データを読み込めませんでした')); };
+    img.src = url;
+  });
+}
+
+function timestampName(ext) {
+  const d = new Date();
+  const p = (n) => (n < 10 ? '0' : '') + n;
+  return 'whiteboard_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_'
+    + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
+}
+
+function saveWbd() {
+  const c = regionCanvas();
+  const png = base64ToBytes(c.toDataURL('image/png').split(',')[1]);
+  const bytes = buildWbd(c.width, c.height, png);
+  const name = timestampName('wbd');
+  if (window.AndroidBridge) {
+    // Androidアプリ：端末内の保存先（ダウンロード管理に出る）へ保存
+    try {
+      AndroidBridge.saveWbd(name, bytesToBase64(bytes));
+      dirty = false;
+      return;
+    } catch (e) { /* 古い橋渡しの場合は下のダウンロードにフォールバック */ }
+  }
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  dirty = false;
+  showToast(name + ' を保存しました');
+}
+
+async function loadWbdBytes(bytes, name) {
+  const parsed = parseWbd(bytes);
+  if (dirty && !(await askConfirm('今のホワイトボードの内容は置き換えられます。読み込みますか？', '読み込む'))) return;
+  const img = await decodePng(parsed.png);
+  const w = img.naturalWidth || parsed.width;
+  const h = img.naturalHeight || parsed.height;
+
+  // ファイルと端末のホワイトボードのピクセル数が同じなら通常表示、違えば縦横比を保って画面いっぱいに表示
+  fitMode = !(w === frameW && h === frameH);
+  canvas.width = w;
+  canvas.height = h;
+  context.fillStyle = 'white';
+  context.fillRect(0, 0, w, h);
+  context.drawImage(img, 0, 0);
+  undoStack = [];
+  dirty = false;
+
+  // ペンの設定を復元
+  const tool = parsed.header.tool || {};
+  setPenColor(tool.penColor);
+  const lw = Math.round(Number(tool.lineWidth));
+  if (lw >= 1 && lw <= 50) {
+    lineWidth = lw;
+    document.getElementById('size').value = String(lw);
+  }
+  if (typeof tool.usePressure === 'boolean') {
+    usePressure = tool.usePressure;
+    document.getElementById('pressureToggle').checked = usePressure;
+  }
+  erasing = false;
+  eraserPreview.style.display = 'none';
+
+  resizeCanvas();
+  showToast((name ? '「' + name + '」' : 'wbd') + 'を読み込みました'
+    + (fitMode ? '（' + w + '×' + h + ' を画面に合わせて表示）' : ''));
+}
+function handleWbdBytes(bytes, name) {
+  loadWbdBytes(bytes, name).catch((e) => {
+    showToast(e && e.message ? e.message : '読み込みに失敗しました');
+  });
+}
+
+async function newBoard() {
+  if (dirty && !(await askConfirm('今のホワイトボードの内容は消えます。新規にしますか？', '新規にする'))) return;
+  fitMode = false;
+  resizeCanvas();
+  canvas.width = Math.max(frameW, 1);
+  canvas.height = Math.max(frameH, 1);
+  context.fillStyle = 'white';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  undoStack = [];
+  dirty = false;
+  resizeCanvas();
+}
+
+document.getElementById('saveWbd').addEventListener('click', saveWbd);
+document.getElementById('newBoard').addEventListener('click', () => { newBoard(); });
+
+const wbdFile = document.getElementById('wbdFile');
+function readWbdFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => handleWbdBytes(new Uint8Array(reader.result), file.name);
+  reader.onerror = () => showToast('ファイルを読み込めませんでした');
+  reader.readAsArrayBuffer(file);
+}
+document.getElementById('loadWbd').addEventListener('click', () => {
+  if (window.AndroidBridge) {
+    // Androidアプリ：端末のファイル選択画面を開く（選ぶと window.__loadWbdBase64 が呼ばれる）
+    try { AndroidBridge.openWbdPicker(); return; } catch (e) { /* ブラウザの選択にフォールバック */ }
+  }
+  wbdFile.value = '';
+  wbdFile.click();
+});
+wbdFile.addEventListener('change', () => {
+  const f = wbdFile.files && wbdFile.files[0];
+  if (f) readWbdFile(f);
+});
+// Androidアプリ側（ダウンロード管理・ファイル選択）から呼ばれる
+window.__loadWbdBase64 = function (b64, name) {
+  let bytes;
+  try { bytes = base64ToBytes(b64); } catch (e) { showToast('ファイルを読み込めませんでした'); return; }
+  handleWbdBytes(bytes, name);
+};
+// Web版：wbdファイルをページにドラッグ＆ドロップしても読み込める
+window.addEventListener('dragover', (e) => { e.preventDefault(); });
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) readWbdFile(f);
 });
 
 document.addEventListener('keydown', (event) => {

@@ -33,7 +33,7 @@ final class ThumbLoader {
         };
     }
 
-    void load(final long id, final Uri uri, final ImageView view, final int px) {
+    void load(final long id, final Uri uri, final boolean wbd, final ImageView view, final int px) {
         view.setTag(Long.valueOf(id));
         Bitmap cached = cache.get(id);
         if (cached != null) {
@@ -44,7 +44,7 @@ final class ThumbLoader {
         pool.execute(new Runnable() {
             @Override
             public void run() {
-                final Bitmap bm = decode(uri, px);
+                final Bitmap bm = wbd ? decodeWbd(uri, px) : decode(uri, px);
                 if (bm == null) return;
                 cache.put(id, bm);
                 main.post(new Runnable() {
@@ -67,6 +67,45 @@ final class ThumbLoader {
     void shutdown() {
         pool.shutdownNow();
         cache.evictAll();
+    }
+
+    /** wbd の中のPNGをサムネイルにする */
+    private Bitmap decodeWbd(Uri uri, int px) {
+        try {
+            InputStream in = resolver.openInputStream(uri);
+            if (in == null) return null;
+            byte[] data;
+            try {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[32 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    if (out.size() > 128 * 1024 * 1024) return null;
+                }
+                data = out.toByteArray();
+            } finally {
+                in.close();
+            }
+            int[] range = WbdFormat.findPng(data);
+            if (range == null) return null;
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(data, range[0], range[1], opts);
+            int sample = 1;
+            while (opts.outWidth / (sample * 2) >= px && opts.outHeight / (sample * 2) >= px) {
+                sample *= 2;
+            }
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = sample;
+            return BitmapFactory.decodeByteArray(data, range[0], range[1], opts);
+        } catch (IOException e) {
+            return null;
+        } catch (RuntimeException e) {
+            return null;
+        } catch (OutOfMemoryError e) {
+            return null;
+        }
     }
 
     private Bitmap decode(Uri uri, int px) {

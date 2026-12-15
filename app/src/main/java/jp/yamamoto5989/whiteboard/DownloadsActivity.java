@@ -14,6 +14,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
 import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -22,8 +23,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.SearchView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -31,22 +34,31 @@ import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
-/** 保存した画像の一覧・表示・共有・削除を行う「ダウンロード管理」画面 */
+/** 保存した画像(PNG)とwbdの一覧・表示・読み込み・共有・名前変更・検索・削除を行う「ダウンロード管理」画面 */
 public class DownloadsActivity extends Activity {
 
     private static final int REQ_PERMISSION = 200;
     private static final int REQ_DELETE_ACCESS = 201;
+    private static final int REQ_RENAME_ACCESS = 202;
 
     private static final int DELETE_OK = 1;
     private static final int DELETE_FAILED = 0;
     private static final int DELETE_NEEDS_USER_ACTION = -1;
 
+    /** 保存済みの全ファイル */
+    private final List<ImageStore.Item> allItems = new ArrayList<ImageStore.Item>();
+    /** 検索で絞り込んだ、画面に表示中のファイル */
     private final List<ImageStore.Item> items = new ArrayList<ImageStore.Item>();
+    private String query = "";
+    private TextView emptyView;
     private ListView listView;
     private ItemAdapter adapter;
     private ThumbLoader thumbs;
     private Uri pendingDelete;
+    private ImageStore.Item pendingRenameItem;
+    private String pendingRenameName;
     private boolean askedPermission;
 
     @Override
@@ -61,13 +73,19 @@ public class DownloadsActivity extends Activity {
 
         thumbs = new ThumbLoader(getContentResolver());
         listView = (ListView) findViewById(R.id.list);
-        listView.setEmptyView(findViewById(R.id.empty));
+        emptyView = (TextView) findViewById(R.id.empty);
+        listView.setEmptyView(emptyView);
         adapter = new ItemAdapter();
         listView.setAdapter(adapter);
         listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                openImage(items.get(position));
+                ImageStore.Item item = items.get(position);
+                if (item.isWbd()) {
+                    openWbd(item);
+                } else {
+                    openImage(item);
+                }
             }
         });
     }
@@ -97,14 +115,52 @@ public class DownloadsActivity extends Activity {
     }
 
     private void refresh() {
+        allItems.clear();
+        allItems.addAll(ImageStore.query(this));
+        applyFilter();
+    }
+
+    /** 検索文字列で一覧を絞り込む（大文字小文字は区別しない） */
+    private void applyFilter() {
         items.clear();
-        items.addAll(ImageStore.query(this));
+        String q = query.trim().toLowerCase(Locale.getDefault());
+        for (ImageStore.Item item : allItems) {
+            if (q.length() == 0 || item.name.toLowerCase(Locale.getDefault()).contains(q)) {
+                items.add(item);
+            }
+        }
+        emptyView.setText(q.length() > 0 && !allItems.isEmpty()
+                ? R.string.no_match : R.string.empty_downloads);
         adapter.notifyDataSetChanged();
     }
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.downloads, menu);
+        MenuItem searchItem = menu.findItem(R.id.action_search);
+        SearchView searchView = (SearchView) searchItem.getActionView();
+        searchView.setQueryHint(getString(R.string.search_hint));
+        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+            @Override
+            public boolean onQueryTextSubmit(String text) {
+                query = text == null ? "" : text;
+                applyFilter();
+                return true;
+            }
+
+            @Override
+            public boolean onQueryTextChange(String text) {
+                query = text == null ? "" : text;
+                applyFilter();
+                return true;
+            }
+        });
+        if (query.length() > 0) {
+            // 画面の作り直し（回転など）後も検索中の状態を保つ
+            String keep = query;
+            searchItem.expandActionView();
+            searchView.setQuery(keep, false);
+        }
         return true;
     }
 
@@ -134,9 +190,18 @@ public class DownloadsActivity extends Activity {
         }
     }
 
+    /** wbd をホワイトボードに読み込む（呼び出し元のメイン画面に Uri を返す） */
+    private void openWbd(ImageStore.Item item) {
+        Intent result = new Intent();
+        result.setData(item.uri);
+        result.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        setResult(RESULT_OK, result);
+        finish();
+    }
+
     private void shareImage(ImageStore.Item item) {
         Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("image/png");
+        send.setType(item.mime());
         send.putExtra(Intent.EXTRA_STREAM, item.uri);
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(Intent.createChooser(send, getString(R.string.share_title)));
@@ -144,7 +209,7 @@ public class DownloadsActivity extends Activity {
 
     private void confirmDelete(final ImageStore.Item item) {
         new AlertDialog.Builder(this)
-                .setTitle(R.string.delete_confirm_title)
+                .setTitle(R.string.delete_file_confirm_title)
                 .setMessage(item.name)
                 .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
                     @Override
@@ -158,7 +223,9 @@ public class DownloadsActivity extends Activity {
 
     private void confirmDeleteAll() {
         new AlertDialog.Builder(this)
-                .setTitle(R.string.delete_all_confirm_title)
+                .setTitle(query.trim().length() > 0
+                        ? getString(R.string.delete_shown_title, items.size())
+                        : getString(R.string.delete_all_confirm_title))
                 .setMessage(R.string.delete_all_confirm_message)
                 .setPositiveButton(R.string.delete_all, new DialogInterface.OnClickListener() {
                     @Override
@@ -166,7 +233,7 @@ public class DownloadsActivity extends Activity {
                         int failed = 0;
                         for (ImageStore.Item item : new ArrayList<ImageStore.Item>(items)) {
                             if (deleteUri(item.uri) != DELETE_OK) failed++;
-                            thumbs.remove(item.id);
+                            thumbs.remove(item.key);
                         }
                         refresh();
                         if (failed > 0) {
@@ -177,6 +244,109 @@ public class DownloadsActivity extends Activity {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    // ---- 名前変更 ----
+
+    private void showRenameDialog(final ImageStore.Item item) {
+        final String ext = ImageStore.extensionOf(item.name);
+        String base = item.name.substring(0, item.name.length() - ext.length());
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setSingleLine(true);
+        input.setText(base);
+        input.setSelection(base.length());
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.rename_title)
+                .setMessage(ext.length() > 0 ? "（" + ext + "）" : null)
+                .setView(input)
+                .setPositiveButton(R.string.rename_ok, null)
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface d) {
+                // 入力に問題があるときはダイアログを閉じずにメッセージだけ出す
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                if (tryRename(item, input.getText().toString(), ext)) {
+                                    dialog.dismiss();
+                                }
+                            }
+                        });
+            }
+        });
+        dialog.getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        dialog.show();
+    }
+
+    /** @return ダイアログを閉じてよければ true */
+    private boolean tryRename(ImageStore.Item item, String typed, String ext) {
+        String base = typed.trim();
+        if (ext.length() > 0 && base.toLowerCase(Locale.getDefault())
+                .endsWith(ext.toLowerCase(Locale.getDefault()))) {
+            base = base.substring(0, base.length() - ext.length()).trim();
+        }
+        if (base.length() == 0) {
+            Toast.makeText(this, R.string.rename_empty, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        if (!base.equals(ImageStore.sanitize(base)) || base.startsWith(".")) {
+            Toast.makeText(this, R.string.rename_invalid, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        String newName = base + ext;
+        if (newName.equals(item.name)) return true; // 変更なし
+        for (ImageStore.Item other : allItems) {
+            if (other != item && other.type == item.type && other.name.equalsIgnoreCase(newName)) {
+                Toast.makeText(this, R.string.rename_exists, Toast.LENGTH_SHORT).show();
+                return false;
+            }
+        }
+        performRename(item, newName);
+        return true;
+    }
+
+    private void performRename(ImageStore.Item item, String newName) {
+        int result;
+        try {
+            result = ImageStore.rename(this, item, newName);
+        } catch (SecurityException e) {
+            if (Build.VERSION.SDK_INT >= 29 && requestRenameAccess(item, newName, e)) {
+                return; // ユーザーの許可を待つ（結果は onActivityResult で処理）
+            }
+            result = ImageStore.RENAME_FAILED;
+        }
+        finishRename(result);
+    }
+
+    private void finishRename(int result) {
+        if (result == ImageStore.RENAME_EXISTS) {
+            Toast.makeText(this, R.string.rename_exists, Toast.LENGTH_SHORT).show();
+        } else if (result != ImageStore.RENAME_OK) {
+            Toast.makeText(this, R.string.rename_failed, Toast.LENGTH_SHORT).show();
+        }
+        refresh();
+    }
+
+    @TargetApi(29)
+    private boolean requestRenameAccess(ImageStore.Item item, String newName, SecurityException e) {
+        if (!(e instanceof RecoverableSecurityException)) return false;
+        try {
+            IntentSender sender = ((RecoverableSecurityException) e)
+                    .getUserAction().getActionIntent().getIntentSender();
+            pendingRenameItem = item;
+            pendingRenameName = newName;
+            startIntentSenderForResult(sender, REQ_RENAME_ACCESS, null, 0, 0, 0);
+            return true;
+        } catch (IntentSender.SendIntentException ex) {
+            pendingRenameItem = null;
+            pendingRenameName = null;
+            return false;
+        }
     }
 
     private void deleteSingle(Uri uri) {
@@ -229,6 +399,22 @@ public class DownloadsActivity extends Activity {
                 }
             }
             refresh();
+        } else if (requestCode == REQ_RENAME_ACCESS) {
+            ImageStore.Item item = pendingRenameItem;
+            String newName = pendingRenameName;
+            pendingRenameItem = null;
+            pendingRenameName = null;
+            if (resultCode == RESULT_OK && item != null && newName != null) {
+                int result;
+                try {
+                    result = ImageStore.rename(this, item, newName);
+                } catch (SecurityException e) {
+                    result = ImageStore.RENAME_FAILED;
+                }
+                finishRename(result);
+            } else {
+                refresh();
+            }
         }
     }
 
@@ -256,7 +442,7 @@ public class DownloadsActivity extends Activity {
 
         @Override
         public long getItemId(int position) {
-            return items.get(position).id;
+            return items.get(position).key;
         }
 
         @Override
@@ -270,14 +456,21 @@ public class DownloadsActivity extends Activity {
             ImageView thumb = (ImageView) row.findViewById(R.id.thumb);
             ((TextView) row.findViewById(R.id.name)).setText(item.name);
             ((TextView) row.findViewById(R.id.info)).setText(
-                    dateFormat.format(new Date(item.dateMs)) + "  ·  "
+                    getString(item.isWbd() ? R.string.type_wbd : R.string.type_png) + "  ·  "
+                            + dateFormat.format(new Date(item.dateMs)) + "  ·  "
                             + Formatter.formatShortFileSize(DownloadsActivity.this, item.size));
             float density = getResources().getDisplayMetrics().density;
-            thumbs.load(item.id, item.uri, thumb, (int) (72 * density));
+            thumbs.load(item.key, item.uri, item.isWbd(), thumb, (int) (72 * density));
             row.findViewById(R.id.share).setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     shareImage(item);
+                }
+            });
+            row.findViewById(R.id.rename).setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    showRenameDialog(item);
                 }
             });
             row.findViewById(R.id.delete).setOnClickListener(new View.OnClickListener() {
